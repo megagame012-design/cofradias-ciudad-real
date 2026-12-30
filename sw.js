@@ -1,0 +1,9 @@
+// Descifra cada archivo en el propio navegador cuando ya se ha escrito el código
+const B=new URL(self.registration.scope).pathname;let K=null,M=null,tm=0;
+const bd=f=>new Promise((ok,no)=>{const r=indexedDB.open('acceso',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);r.onsuccess=()=>{const q=f(r.result.transaction('k','readwrite').objectStore('k'));q.onsuccess=()=>{r.result.close();ok(q.result)};q.onerror=()=>no(q.error)}});
+const abre=async b=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},K,b.slice(12));
+const mapa=async nuevo=>{if(M&&!(nuevo&&Date.now()-tm>3e4))return M;K=K||await bd(s=>s.get('clave'));if(!K)return null;const r=await fetch(B+'m',{cache:'no-cache'});if(!r.ok)throw 0;const b=await r.arrayBuffer();try{M=JSON.parse(new TextDecoder().decode(await abre(b)));tm=Date.now();return M}catch{K=M=null;await bd(s=>s.delete('clave'));return null}};
+self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(B))return;let p=decodeURIComponent(u.pathname.slice(B.length));if(p==='m'||p==='sw.js'||p.startsWith('d/'))return;
+ e.respondWith((async()=>{const nav=e.request.mode==='navigate';let m;try{m=await mapa(nav)}catch{m=M}if(!m)return fetch(e.request);if(!p||p.endsWith('/'))p+='index.html';let f=m[p],st=200;if(!f&&nav&&m[p+'/index.html'])return Response.redirect(u.pathname+'/'+u.search,302);if(!f){if(!nav)return new Response('',{status:404});f=m['404.html'];st=404}
+ const c=await caches.open('cifrado'),k=B+'d/'+f[0];let r=await c.match(k);if(!r){r=await fetch(k);if(!r.ok)return r;c.put(k,r.clone())}return new Response(await abre(await r.arrayBuffer()),{status:st,headers:{'Content-Type':f[1],'Cache-Control':'no-store'}})})())});
